@@ -31,7 +31,7 @@ jobs:
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           mkdir -p www
-          cp index.html Manifest.webmanifest sw.js www/
+          cp index.html manifest.webmanifest sw.js www/
           npx cap init "Fayas Financial Management" "com.fayas.financialmanagement" --web-dir=www
           npx cap add android
 
