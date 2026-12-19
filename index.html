@@ -124,7 +124,13 @@ list('debtList',db.debts.map(d=>row(d.person,d.date+' · Borrowed '+money(d.curr
 renderReport();
 }
 function renderReport(){let m=E('reportMonth').value||monthNow(),a=db.transactions.filter(x=>x.date?.startsWith(m));for(let c of ['AED','INR']){E('rIncome'+c).textContent=money(c,sum(a.filter(x=>x.currency===c&&x.type==='income'),x=>+x.amount));E('rExpense'+c).textContent=money(c,sum(a.filter(x=>x.currency===c&&x.type==='expense'),x=>+x.amount))}
-let cats={};a.filter(x=>x.type==='expense').forEach(x=>{let k=x.category+' ('+x.currency+')';cats[k]=(cats[k]||0)+ +x.amount});list('categoryReport',Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>row(k,m,money(k.includes('(AED)')?'AED':'INR',v))));list('debtReport',db.debts.map(d=>row(d.person,'Outstanding balance',money(d.currency,outstanding(d)),outstanding(d)>0?'gold':'green')))}
+let cats={};a.filter(x=>x.type==='expense').forEach(x=>{let k=x.category+' ('+x.currency+')';cats[k]=(cats[k]||0)+ +x.amount});list('categoryReport',Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>row(k,m,money(k.includes('(AED)')?'AED':'INR',v))));let cards={};
+a.filter(x=>x.type==='expense'&&x.method==='Card').forEach(x=>{
+let owner=(x.cardOwner||'Not specified').trim()||'Not specified';
+let k=owner+' ('+x.currency+')';
+cards[k]=(cards[k]||0)+ +x.amount;
+});
+list('cardReport',Object.entries(cards).sort((a,b)=>b[1]-a[1]).map(([k,v])=>row(k,m,money(k.includes('(AED)')?'AED':'INR',v))));list('debtReport',db.debts.map(d=>row(d.person,'Outstanding balance',money(d.currency,outstanding(d)),outstanding(d)>0?'gold':'green')))}
 E('reportMonth').addEventListener('change',renderReport);
 function exportBackup(){let blob=new Blob([JSON.stringify({app:'Fayas Financial Management',version:1,exportedAt:new Date().toISOString(),data:db},null,2)],{type:'application/json'}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='fayas-financial-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function restoreBackup(){let f=E('restoreFile').files[0];if(!f){alert('Choose a backup JSON file first.');return}let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result),d=x.data||x;if(!Array.isArray(d.transactions)||!Array.isArray(d.transfers)||!Array.isArray(d.debts)||!Array.isArray(d.repayments))throw Error();if(!confirm('Restore this backup and replace current app records?'))return;db=d;save();alert('Backup restored.')}catch(e){alert('This backup file is not valid for Fayas Financial Management.')}};r.readAsText(f)}
