@@ -1,0 +1,185 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Fayas Quick Entry</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d2e;--line:#293950;--text:#edf3fb;--muted:#9aabc2;--green:#35c58b}
+*{box-sizing:border-box}
+body{margin:0;padding:22px;background:var(--bg);color:var(--text);font:15px system-ui;min-height:100vh}
+main{max-width:440px;margin:auto}
+header{text-align:center;margin:12px 0 25px}
+.logo{font-size:54px;font-weight:900;color:var(--green)}
+h2{margin:0;font-size:21px}
+p{color:var(--muted);font-size:13px}
+button,input,select{width:100%;padding:14px;margin:6px 0;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit}
+button{font-weight:700;cursor:pointer}
+button.primary{background:var(--green);color:#062116;border:0}
+.menu{display:grid;gap:12px}
+.menu button{padding:19px;font-size:17px}
+.panel{display:none;background:var(--panel);border:1px solid var(--line);padding:17px;border-radius:16px}
+label{display:block;color:var(--muted);font-size:12px;margin-top:10px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#message{min-height:22px;text-align:center;color:var(--green);margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo">F</div>
+<h2>FAYAS QUICK ENTRY</h2>
+<p>YOUR MONEY. YOUR CONTROL.</p>
+</header>
+
+<div class="menu" id="menu">
+<button onclick="openForm('expense')">− Add Expense</button>
+<button onclick="openForm('income')">＋ Add Income</button>
+<button onclick="openForm('transfer')">↗ Transfer UAE → India</button>
+</div>
+
+<section class="panel" id="transactionPanel">
+<h2 id="txHeading">Add Transaction</h2>
+<form id="txForm">
+<label>Wallet</label>
+<select id="currency"><option value="AED">UAE Wallet (AED)</option><option value="INR">India Wallet (INR)</option></select>
+<label>Amount</label>
+<input id="amount" type="number" min="0.01" step="0.01" required placeholder="0.00">
+<label>Category</label>
+<select id="category">
+<option>Salary</option><option>Food</option><option>Transport</option>
+<option>Shopping</option><option>Rent</option><option>Bills</option>
+<option>Family</option><option>Medical</option><option>Education</option><option>Other</option>
+</select>
+<label>Date</label>
+<input id="date" type="date" required>
+<label>Payment method</label>
+<select id="method"><option>Cash</option><option>Card</option><option>Bank</option><option>Other</option></select>
+<label>Note (optional)</label>
+<input id="note" placeholder="Add a note">
+<div class="actions">
+<button class="primary" type="submit">Save</button>
+<button type="button" onclick="goBack()">Back</button>
+</div>
+</form>
+</section>
+
+<section class="panel" id="transferPanel">
+<h2>UAE → India Transfer</h2>
+<form id="transferForm">
+<label>Date sent</label>
+<input id="trDate" type="date" required>
+<label>Provider / Method</label>
+<input id="provider" placeholder="Bank, exchange, etc.">
+<label>AED sent</label>
+<input id="aed" type="number" min="0.01" step="0.01" required>
+<label>INR received</label>
+<input id="inr" type="number" min="0.01" step="0.01" required>
+<label>Transfer fee (AED)</label>
+<input id="fee" type="number" min="0" step="0.01" value="0">
+<label>Reference (optional)</label>
+<input id="ref" placeholder="Transaction reference">
+<label>Note / recipient</label>
+<input id="trNote" placeholder="Recipient or purpose">
+<div class="actions">
+<button class="primary" type="submit">Save</button>
+<button type="button" onclick="goBack()">Back</button>
+</div>
+</form>
+</section>
+<div id="message"></div>
+</main>
+
+<script>
+const KEY='fayas_finance_v1';
+const today=()=>new Date().toISOString().slice(0,10);
+let selectedType='expense';
+
+function getDB(){
+ try{
+  return {...{transactions:[],transfers:[],debts:[],repayments:[]},
+   ...JSON.parse(localStorage.getItem(KEY)||'{}')};
+ }catch(e){
+  return {transactions:[],transfers:[],debts:[],repayments:[]};
+ }
+}
+
+function saveDB(db){
+ localStorage.setItem(KEY,JSON.stringify(db));
+}
+
+function openForm(type){
+ selectedType=type;
+ document.getElementById('menu').style.display='none';
+ document.getElementById('transactionPanel').style.display='none';
+ document.getElementById('transferPanel').style.display='none';
+
+ if(type==='transfer'){
+  document.getElementById('transferPanel').style.display='block';
+  document.getElementById('trDate').value=today();
+ }else{
+  document.getElementById('transactionPanel').style.display='block';
+  document.getElementById('txHeading').textContent=
+   type==='expense'?'Add Expense':'Add Income';
+  document.getElementById('date').value=today();
+ }
+ document.getElementById('message').textContent='';
+}
+
+function goBack(){
+ document.getElementById('menu').style.display='grid';
+ document.getElementById('transactionPanel').style.display='none';
+ document.getElementById('transferPanel').style.display='none';
+}
+
+document.getElementById('txForm').addEventListener('submit',function(e){
+ e.preventDefault();
+ const amount=Number(document.getElementById('amount').value);
+ if(!Number.isFinite(amount)||amount<=0)return;
+
+ const db=getDB();
+ db.transactions.unshift({
+  id:crypto.randomUUID(),
+  type:selectedType,
+  currency:document.getElementById('currency').value,
+  amount:amount,
+  category:document.getElementById('category').value,
+  date:document.getElementById('date').value,
+  method:document.getElementById('method').value,
+  note:document.getElementById('note').value
+ });
+ saveDB(db);
+ this.reset();
+ document.getElementById('message').textContent='Saved successfully!';
+ goBack();
+});
+
+document.getElementById('transferForm').addEventListener('submit',function(e){
+ e.preventDefault();
+ const aed=Number(document.getElementById('aed').value);
+ const inr=Number(document.getElementById('inr').value);
+ const fee=Number(document.getElementById('fee').value||0);
+ if(!Number.isFinite(aed)||!Number.isFinite(inr)||!Number.isFinite(fee)||aed<=0||inr<=0||fee<0)return;
+
+ const db=getDB();
+ db.transfers.unshift({
+  id:crypto.randomUUID(),
+  date:document.getElementById('trDate').value,
+  provider:document.getElementById('provider').value,
+  aed:aed,
+  inr:inr,
+  fee:fee,
+  ref:document.getElementById('ref').value,
+  note:document.getElementById('trNote').value
+ });
+ saveDB(db);
+ this.reset();
+ document.getElementById('fee').value='0';
+ document.getElementById('message').textContent='Transfer saved successfully!';
+ goBack();
+});
+</script>
+</body>
+</html>
