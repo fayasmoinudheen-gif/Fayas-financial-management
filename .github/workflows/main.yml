@@ -37,15 +37,34 @@ jobs:
           mkdir -p android/app/src/main/java/com/fayas/financialmanagement
 
           cat > android/app/src/main/java/com/fayas/financialmanagement/QuickEntryActivity.java <<'EOF'
-          package com.fayas.financialmanagement;
+                    package com.fayas.financialmanagement;
 
           import android.os.Bundle;
+          import android.view.Gravity;
+          import android.view.Window;
+          import android.view.WindowManager;
           import com.getcapacitor.BridgeActivity;
 
           public class QuickEntryActivity extends BridgeActivity {
+
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+
+                  Window window = getWindow();
+                  window.setBackgroundDrawableResource(android.R.color.transparent);
+
+                  int width = (int) (340 * getResources().getDisplayMetrics().density);
+                  int height = (int) (600 * getResources().getDisplayMetrics().density);
+
+                  window.setLayout(width, height);
+                  window.setGravity(Gravity.CENTER);
+
+                  WindowManager.LayoutParams params = window.getAttributes();
+                  params.dimAmount = 0.5f;
+                  window.setAttributes(params);
+                  window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+
                   if (getBridge() != null && getBridge().getWebView() != null) {
                       getBridge().getWebView().loadUrl("https://localhost/quick-entry.html");
                   }
@@ -90,6 +109,34 @@ jobs:
                   android:pathData="M30,22h50v12H43v15h32v12H43v25H30z"/>
           </vector>
           EOF
+                    python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          s = manifest.read_text()
+          s = s.replace(
+              'android:label="Fayas Quick Entry"',
+              'android:label="Fayas Quick Entry"\n                  android:theme="@style/QuickEntryTheme"'
+          )
+          manifest.write_text(s)
+
+          styles = Path("android/app/src/main/res/values/styles.xml")
+          s = styles.read_text() if styles.exists() else "<resources>\n</resources>"
+
+          theme = """
+              <style name="QuickEntryTheme" parent="@style/AppTheme.NoActionBar">
+                  <item name="android:windowIsFloating">true</item>
+                  <item name="android:windowNoTitle">true</item>
+                  <item name="android:windowBackground">@android:color/transparent</item>
+                  <item name="android:backgroundDimEnabled">true</item>
+                  <item name="android:backgroundDimAmount">0.5</item>
+              </style>
+          """
+
+          s = s.replace("</resources>", theme + "\n</resources>")
+          styles.parent.mkdir(parents=True, exist_ok=True)
+          styles.write_text(s)
+          PY
 
           
 
