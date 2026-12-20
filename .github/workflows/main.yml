@@ -18,7 +18,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -29,11 +29,69 @@ jobs:
       - name: Install Capacitor
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           mkdir -p www
           cp index.html quick-entry.html manifest.webmanifest sw.js www/
           npx cap init "Fayas Financial Management" "com.fayas.financialmanagement" --web-dir=www
           npx cap add android
+          mkdir -p android/app/src/main/java/com/fayas/financialmanagement
+
+          cat > android/app/src/main/java/com/fayas/financialmanagement/QuickEntryActivity.java <<'EOF'
+          package com.fayas.financialmanagement;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class QuickEntryActivity extends BridgeActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  if (getBridge() != null && getBridge().getWebView() != null) {
+                      getBridge().getWebView().loadUrl("https://localhost/quick-entry.html");
+                  }
+              }
+          }
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+
+          activity = """
+              <activity
+                  android:name=".QuickEntryActivity"
+                  android:label="Fayas Quick Entry"
+                  android:icon="@drawable/ic_quick_entry"
+                  android:exported="true">
+                  <intent-filter>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.LAUNCHER" />
+                  </intent-filter>
+              </activity>
+          """
+
+          s = s.replace("</application>", activity + "\n</application>")
+          p.write_text(s)
+          PY
+          mkdir -p android/app/src/main/res/drawable
+
+          cat > android/app/src/main/res/drawable/ic_quick_entry.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#0B1220"
+                  android:pathData="M0,0h108v108h-108z"/>
+              <path
+                  android:fillColor="#35C58B"
+                  android:pathData="M30,22h50v12H43v15h32v12H43v25H30z"/>
+          </vector>
+          EOF
+
+          
 
       - name: Build APK
         run: |
