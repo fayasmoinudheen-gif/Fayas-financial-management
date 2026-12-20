@@ -59,7 +59,11 @@ label{display:block;color:var(--muted);font-size:12px;margin-top:10px}
 <select id="method"><option>Cash</option><option>Card</option><option>Bank</option><option>Other</option></select>
  <div id="cardOwnerWrap" style="display:none">
 <label>Card Used By</label>
-<input id="cardOwner" placeholder="My Card / Brother / Friend">
+<select id="cardOwner">
+  <option value="Self">Self</option>
+  <option value="Brother">Brother</option>
+  <option value="Other">Other</option>
+</select>
  </div>
 <label>Note (optional)</label>
 <input id="note" placeholder="Add a note">
