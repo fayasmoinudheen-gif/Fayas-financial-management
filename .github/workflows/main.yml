@@ -39,7 +39,9 @@ jobs:
           cat > android/app/src/main/java/com/fayas/financialmanagement/ExpenseTileService.java <<'EOF'
           package com.fayas.financialmanagement;
 
+          import android.app.PendingIntent;
           import android.content.Intent;
+          import android.os.Build;
           import android.service.quicksettings.Tile;
           import android.service.quicksettings.TileService;
 
@@ -52,9 +54,18 @@ jobs:
                   Intent intent = new Intent(this, QuickEntryActivity.class);
                   intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
-                  startActivityAndCollapse(intent);
+                  if (Build.VERSION.SDK_INT >= 34) {
+                      PendingIntent pendingIntent = PendingIntent.getActivity(
+                          this,
+                          0,
+                          intent,
+                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                      );
+                      startActivityAndCollapse(pendingIntent);
+                  } else {
+                      startActivityAndCollapse(intent);
+                  }
               }
-                        
 
               @Override
               public void onStartListening() {
@@ -70,9 +81,12 @@ jobs:
           }
           EOF
 
+
               
+          
+
           cat > android/app/src/main/java/com/fayas/financialmanagement/QuickEntryActivity.java <<'EOF'
-                    package com.fayas.financialmanagement;
+          package com.fayas.financialmanagement;
 
           import android.os.Bundle;
           import android.view.Gravity;
@@ -106,6 +120,7 @@ jobs:
               }
           }
           EOF
+
           python3 - <<'PY'
           from pathlib import Path
 
@@ -117,11 +132,8 @@ jobs:
                   android:name=".QuickEntryActivity"
                   android:label="Fayas Quick Entry"
                   android:icon="@drawable/ic_quick_entry"
-                  android:exported="true">
-                  <intent-filter>
-                      <action android:name="android.intent.action.MAIN" />
-                      <category android:name="android.intent.category.LAUNCHER" />
-                  </intent-filter>
+                  android:exported="false">
+                  
               </activity>
           """
 
@@ -141,6 +153,7 @@ jobs:
           s = s.replace("</application>", activity + service + "\n</application>")
           p.write_text(s)
           PY
+
           mkdir -p android/app/src/main/res/drawable
 
           cat > android/app/src/main/res/drawable/ic_quick_entry.xml <<'EOF'
@@ -157,7 +170,8 @@ jobs:
                   android:pathData="M30,22h50v12H43v15h32v12H43v25H30z"/>
           </vector>
           EOF
-                    python3 - <<'PY'
+
+          python3 - <<'PY'
           from pathlib import Path
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
@@ -185,9 +199,6 @@ jobs:
           styles.parent.mkdir(parents=True, exist_ok=True)
           styles.write_text(s)
           PY
-
-          
-
       - name: Build APK
         run: |
           cd android
@@ -199,3 +210,4 @@ jobs:
         with:
           name: Fayas-Financial-Management-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
