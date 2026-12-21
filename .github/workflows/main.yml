@@ -36,6 +36,53 @@ jobs:
           npx cap add android
           mkdir -p android/app/src/main/java/com/fayas/financialmanagement
 
+          cat > android/app/src/main/java/com/fayas/financialmanagement/ExpenseTileService.java <<'EOF'
+          package com.fayas.financialmanagement;
+
+          import android.content.Intent;
+          import android.service.quicksettings.Tile;
+          import android.service.quicksettings.TileService;
+
+          public class ExpenseTileService extends TileService {
+
+              @Override
+              public void onClick() {
+                  super.onClick();
+
+                  Intent intent = new Intent(this, QuickEntryActivity.class);
+                  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+
+                  startActivityAndCollapse(intent);
+              }
+                        
+
+              @Override
+              public void onStartListening() {
+                  super.onStartListening();
+
+                  Tile tile = getQsTile();
+                  if (tile != null) {
+                      tile.setLabel("Fayas Expense");
+                      tile.setState(Tile.STATE_INACTIVE);
+                      tile.updateTile();
+                  }
+              }
+          }
+          EOF
+
+              @Override
+              public void onStartListening() {
+                  super.onStartListening();
+
+                  Tile tile = getQsTile();
+                  if (tile != null) {
+                      tile.setLabel("Fayas Expense");
+                      tile.setState(Tile.STATE_INACTIVE);
+                      tile.updateTile();
+                  }
+              }
+          }
+          EOF
           cat > android/app/src/main/java/com/fayas/financialmanagement/QuickEntryActivity.java <<'EOF'
                     package com.fayas.financialmanagement;
 
@@ -90,7 +137,20 @@ jobs:
               </activity>
           """
 
-          s = s.replace("</application>", activity + "\n</application>")
+          service = """
+              <service
+                  android:name=".ExpenseTileService"
+                  android:label="Fayas Expense"
+                  android:icon="@drawable/ic_quick_entry"
+                  android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+                  android:exported="true">
+                  <intent-filter>
+                      <action android:name="android.service.quicksettings.action.QS_TILE" />
+                  </intent-filter>
+              </service>
+          """
+
+          s = s.replace("</application>", activity + service + "\n</application>")
           p.write_text(s)
           PY
           mkdir -p android/app/src/main/res/drawable
