@@ -70,19 +70,7 @@ jobs:
           }
           EOF
 
-              @Override
-              public void onStartListening() {
-                  super.onStartListening();
-
-                  Tile tile = getQsTile();
-                  if (tile != null) {
-                      tile.setLabel("Fayas Expense");
-                      tile.setState(Tile.STATE_INACTIVE);
-                      tile.updateTile();
-                  }
-              }
-          }
-          EOF
+              
           cat > android/app/src/main/java/com/fayas/financialmanagement/QuickEntryActivity.java <<'EOF'
                     package com.fayas.financialmanagement;
 
